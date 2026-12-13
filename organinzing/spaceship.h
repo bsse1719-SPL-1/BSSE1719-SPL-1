@@ -18,6 +18,9 @@ private:
 
     float acceleration;
 
+    float fuelConsumption;
+    float fuelRegeneration;
+
 public:
     // Constructor
     Spaceship(Vector2 startPosition);
@@ -26,6 +29,7 @@ public:
     void HandleInput(float dt);
     void ApplyGravity(Vector2 gravity, float dt);
     void Update(float dt);
+    void RegenerateFuel(float dt);
     void Draw();
 
     // Getters

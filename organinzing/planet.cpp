@@ -51,6 +51,24 @@ Vector2 Planet::CalculateGravity(Vector2 objectPosition)
 }
 
 
+
+
+
+bool Planet::CheckCollision(Vector2 objectPosition, float objectRadius)
+{
+    float dx = position.x - objectPosition.x;
+    float dy = position.y - objectPosition.y;
+
+    float distanceSquared = dx * dx + dy * dy;
+
+    float collisionDistance = radius + objectRadius;
+
+    return distanceSquared <= collisionDistance * collisionDistance;
+}
+
+
+
+
 // Draw planet
 void Planet::Draw()
 {

@@ -25,6 +25,7 @@ public:
     void Draw();
 
     // Getters
+    bool CheckCollision(Vector2 objectPosition, float objectRadius);
     Vector2 GetPosition();
     float GetRadius();
     float GetMass();

@@ -8,7 +8,7 @@ Spaceship::Spaceship(Vector2 startPosition)
     position = startPosition;
     velocity = {0, 0};
 
-    radius = 15;
+    radius = 10;
 
     maxHealth = 100;
     health = maxHealth;
@@ -16,49 +16,59 @@ Spaceship::Spaceship(Vector2 startPosition)
     maxFuel = 100;
     fuel = maxFuel;
 
-    acceleration = 200;
+    acceleration = 250;
+
+    fuelConsumption = 25;
+    fuelRegeneration = 12;
 }
 
 
 // Handle player input
 void Spaceship::HandleInput(float dt)
 {
-    if (fuel <= 0)
-        return;
-
     bool isMoving = false;
 
-    if (IsKeyDown(KEY_RIGHT))
+    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D) ||
+        IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A) ||
+        IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W) ||
+        IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S))
     {
-        velocity.x += acceleration * dt;
         isMoving = true;
     }
 
-    if (IsKeyDown(KEY_LEFT))
+    if (isMoving && fuel > 0)
     {
-        velocity.x -= acceleration * dt;
-        isMoving = true;
-    }
+        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D))
+            velocity.x += acceleration * dt;
 
-    if (IsKeyDown(KEY_UP))
-    {
-        velocity.y -= acceleration * dt;
-        isMoving = true;
-    }
+        if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))
+            velocity.x -= acceleration * dt;
 
-    if (IsKeyDown(KEY_DOWN))
-    {
-        velocity.y += acceleration * dt;
-        isMoving = true;
-    }
+        if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S))
+            velocity.y += acceleration * dt;
 
-    if (isMoving)
-    {
-        fuel -= 10 * dt;
+        if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W))
+            velocity.y -= acceleration * dt;
+
+        fuel -= fuelConsumption * dt;
 
         if (fuel < 0)
             fuel = 0;
     }
+    else
+    {
+        RegenerateFuel(dt);
+    }
+}
+
+
+// Regenerate fuel
+void Spaceship::RegenerateFuel(float dt)
+{
+    fuel += fuelRegeneration * dt;
+
+    if (fuel > maxFuel)
+        fuel = maxFuel;
 }
 
 
@@ -81,7 +91,31 @@ void Spaceship::Update(float dt)
 // Draw spaceship
 void Spaceship::Draw()
 {
-    DrawCircleV(position, radius, RED);
+    float size = radius * 2;
+
+    // Main body
+    DrawTriangle(
+        {position.x + size, position.y},
+        {position.x - size * 0.7f, position.y - size * 0.5f},
+        {position.x - size * 0.7f, position.y + size * 0.5f},
+        LIGHTGRAY
+    );
+
+    // Upper wing
+    DrawTriangle(
+        {position.x - size * 0.2f, position.y - size * 0.3f},
+        {position.x - size * 0.8f, position.y - size},
+        {position.x - size * 0.6f, position.y},
+        BLUE
+    );
+
+    // Lower wing
+    DrawTriangle(
+        {position.x - size * 0.2f, position.y + size * 0.3f},
+        {position.x - size * 0.8f, position.y + size},
+        {position.x - size * 0.6f, position.y},
+        BLUE
+    );
 }
 
 

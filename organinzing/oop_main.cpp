@@ -16,7 +16,20 @@ int main()
     Spaceship player({200, 400});
 
     // Create planet
-    Planet planet({900, 400}, 50, 3.0f, BLUE);
+    const int planetCount = 10;
+
+Planet planets[planetCount] = {
+    Planet({100, 230}, 20, 1.0f, GREEN),
+    Planet({350, 450}, 10, 1.0f, BLUE),
+    Planet({300, 300}, 20, 1.0f, PURPLE),
+    Planet({400, 590}, 20, 2.0f, DARKBLUE),
+    Planet({500, 480}, 30, 1.0f, RED),
+    Planet({600, 311}, 20, 1.0f, SKYBLUE),
+    Planet({700, 400}, 20, 1.0f, SKYBLUE),
+    Planet({800, 190}, 50, 1.0f, SKYBLUE),
+    Planet({900, 670}, 20, 1.0f, SKYBLUE),
+    Planet({1000, 521}, 20, 1.0f, SKYBLUE)
+};
 
     while (!WindowShouldClose())
     {
@@ -26,22 +39,52 @@ int main()
         player.HandleInput(dt);
 
         // Calculate gravity from planet
-        Vector2 gravity = planet.CalculateGravity(
-            player.GetPosition()
-        );
+        Vector2 totalGravity = {0, 0};
 
-        // Apply gravitational acceleration
-        player.ApplyGravity(gravity, dt);
+        for (int i = 0; i < planetCount; i++)
+        {
+            Vector2 gravity = planets[i].CalculateGravity(
+                player.GetPosition()
+            );
+
+            totalGravity.x += gravity.x;
+            totalGravity.y += gravity.y;
+        }
+
+        player.ApplyGravity(totalGravity, dt);
 
         // Update spaceship position
         player.Update(dt);
+        
+        
+        
+        
+        //Collition Detection
+        for (int i = 0; i < planetCount; i++){
+            if (planets[i].CheckCollision(
+                player.GetPosition(),
+                player.GetRadius()))
+            {
+                // Temporary collision indicator
+                DrawText("COLLISION!", 600, 400, 30, RED);
+            }
+        }
+
+
+
 
         // Drawing
         BeginDrawing();
 
         ClearBackground(BLACK);
 
-        planet.Draw();
+
+        for (int i = 0; i < planetCount; i++)
+        {
+            planets[i].Draw();
+        }
+
+        
         player.Draw();
 
         DrawText("GRAVITY BOUND", 20, 20, 25, WHITE);
