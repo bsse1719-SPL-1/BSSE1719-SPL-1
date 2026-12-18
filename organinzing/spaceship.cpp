@@ -72,6 +72,17 @@ void Spaceship::RegenerateFuel(float dt)
 }
 
 
+// Apply damage to the ship
+void Spaceship::TakeDamage(float damage)
+{
+    health -= damage;
+
+    if (health < 0)
+    {
+        health = 0;
+    }
+}
+
 // Apply gravitational acceleration
 void Spaceship::ApplyGravity(Vector2 gravity, float dt)
 {
@@ -85,6 +96,17 @@ void Spaceship::Update(float dt)
 {
     position.x += velocity.x * dt;
     position.y += velocity.y * dt;
+}
+
+
+// Reset game
+void Spaceship::Reset(Vector2 startPosition)
+{
+    position = startPosition;
+    velocity = {0, 0};
+
+    health = maxHealth;
+    fuel = maxFuel;
 }
 
 

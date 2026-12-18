@@ -31,6 +31,8 @@ public:
     void Update(float dt);
     void RegenerateFuel(float dt);
     void Draw();
+    void Reset(Vector2 startPosition);
+    void TakeDamage(float damage);
 
     // Getters
     Vector2 GetPosition();
