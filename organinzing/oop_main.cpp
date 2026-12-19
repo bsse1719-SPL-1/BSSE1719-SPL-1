@@ -1,9 +1,9 @@
 
 #include "raylib.h"
-#include "Spaceship.h"
-#include "Planet.h"
-#include "Wormhole.h"
-#include "Asteroid.h"
+#include "spaceship.h"
+#include "planet.h"
+#include "wormhole.h"
+#include "asteroid.h"
 #include <math.h>
 
 // Virtual game resolution
@@ -29,7 +29,7 @@ int main()
     Spaceship player({200, 400});
 
     // Create planets
-    const int planetCount = 10;
+    const int planetCount = 11;
 
     Planet planets[planetCount] = {
         Planet({100, 230}, 20, 1.0f, GREEN),
@@ -39,9 +39,10 @@ int main()
         Planet({500, 480}, 30, 1.0f, RED),
         Planet({600, 311}, 20, 1.0f, SKYBLUE),
         Planet({700, 400}, 20, 1.0f, SKYBLUE),
-        Planet({800, 190}, 50, 1.0f, SKYBLUE),
+        Planet({800, 190}, 50, 6.0f, SKYBLUE),
         Planet({900, 670}, 20, 1.0f, SKYBLUE),
-        Planet({1000, 521}, 20, 1.0f, SKYBLUE)
+        Planet({1000, 521}, 20, 1.0f, SKYBLUE),
+        Planet({1200, 300}, 40, 6.0f, SKYBLUE)
     };
 
 
@@ -50,15 +51,24 @@ int main()
 
 
     // Create asteroids
-    const int asteroidCount = 5;
+    const int asteroidCount = 10;
 
-    Asteroid asteroids[asteroidCount] = {
-        Asteroid({250, 150}, 22),
-        Asteroid({550, 250}, 18),
-        Asteroid({750, 600}, 25),
-        Asteroid({1100, 250}, 20),
-        Asteroid({1150, 700}, 24)
-    };
+    // Create moving asteroids
+Asteroid asteroids[asteroidCount] = {
+
+    Asteroid({220, 130}, 3, {30, 10}, 1.5f),
+    Asteroid({480, 150}, 4, {-20, 25}, -2.0f),
+    Asteroid({650, 700}, 2, {15, -30}, 1.0f),
+    Asteroid({1100, 180}, 5, {-25, 15}, 2.5f),
+    Asteroid({1200, 650}, 3.5, {20, -20}, -1.5f),
+    Asteroid({230, 140}, 5, {-25, 15}, 2.5f),
+    Asteroid({470, 155}, 5, {-25, 15}, 2.5f),
+    Asteroid({670, 690}, 5, {-25, 15}, 2.5f),
+    Asteroid({1100, 190}, 5, {-25, 15}, 2.5f),
+    Asteroid({1190, 670}, 5, {-25, 15}, 2.5f),
+
+
+};
 
 
 
@@ -100,6 +110,38 @@ int main()
 
 
 
+             // Asteroid collision detection
+            for (int i = 0; i < asteroidCount; i++)
+            {
+                if (asteroids[i].CheckCollision(
+                    player.GetPosition(),
+                    player.GetRadius()))
+                {
+                    if (damageCooldown <= 0)
+                    {
+                        player.TakeDamage(50);
+
+                        damageCooldown = 1.0f;
+
+                        // Check if health is depleted
+                        if (player.GetHealth() <= 0)
+                        {
+                            gameOver = true;
+                        }
+                    }
+                }
+            }
+
+
+
+
+            // Update asteroids using planetary gravity
+            for (int i = 0; i < asteroidCount; i++)
+            {
+                asteroids[i].Update(planets, planetCount, dt);
+            }
+
+
 
 
             // Check collision before gravity
@@ -116,27 +158,7 @@ int main()
 
 
 
-            // Asteroid collision detection
-            for (int i = 0; i < asteroidCount; i++)
-            {
-                if (asteroids[i].CheckCollision(
-                    player.GetPosition(),
-                    player.GetRadius()))
-                {
-                    if (damageCooldown <= 0)
-                    {
-                        player.TakeDamage(20);
-
-                        damageCooldown = 1.0f;
-
-                        // Check if health is depleted
-                        if (player.GetHealth() <= 0)
-                        {
-                            gameOver = true;
-                        }
-                    }
-                }
-            }
+           
 
 
 
@@ -217,6 +239,19 @@ int main()
             gameOver = false;
             destinationReached = false;
             outsideMap = false;
+
+
+
+            // Reset asteroid positions and velocities
+            for (int i = 0; i < asteroidCount; i++)
+            {
+                asteroids[i].Reset();
+            }
+
+            damageCooldown = 0.0f;
+
+
+
         }
 
         // ---------------------------------

@@ -3,17 +3,33 @@
 
 #include "raylib.h"
 
+class Planet;
+
 class Asteroid
 {
 private:
     Vector2 position;
+    Vector2 velocity;
+
+    Vector2 initialPosition;
+    Vector2 initialVelocity;
+
     float radius;
-    Color color;
+    float rotation;
+    float rotationSpeed;
+    float glowPhase;
 
 public:
-    Asteroid(Vector2 startPosition, float asteroidRadius);
+    Asteroid(Vector2 startPosition, float asteroidRadius,
+             Vector2 startVelocity, float spinSpeed);
+
+    void Update(Planet planets[], int planetCount, float dt);
 
     void Draw();
 
     bool CheckCollision(Vector2 shipPosition, float shipRadius);
+
+    Vector2 GetPosition();
+
+    void Reset();
 };
