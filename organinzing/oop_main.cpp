@@ -5,6 +5,10 @@
 #include "wormhole.h"
 #include "asteroid.h"
 #include <math.h>
+#include "Pathfinding.h"
+
+
+
 
 // Virtual game resolution
 const int screenWidth = 1400;
