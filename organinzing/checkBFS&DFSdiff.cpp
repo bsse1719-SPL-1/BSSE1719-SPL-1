@@ -1,0 +1,659 @@
+
+#include "raylib.h"
+#include "spaceship.h"
+#include "planet.h"
+#include "wormhole.h"
+#include "asteroid.h"
+#include <math.h>
+#include "Pathfinding.h"
+
+
+
+
+// Virtual game resolution
+const int screenWidth = 1400;
+const int screenHeight = 800;
+
+int main()
+{
+    // Start in fullscreen
+    SetConfigFlags(FLAG_FULLSCREEN_MODE);
+    InitWindow(0, 0, "Gravity Bound");
+
+    SetTargetFPS(60);
+
+    // Create virtual screen
+    RenderTexture2D gameTarget = LoadRenderTexture(
+        screenWidth, screenHeight
+    );
+
+    SetTextureFilter(gameTarget.texture, TEXTURE_FILTER_BILINEAR);
+
+    // Create spaceship
+    Spaceship player({200, 400});
+
+    // Create planets
+    const int planetCount = 11;
+
+    Planet planets[planetCount] = {
+        Planet({100, 230}, 20, 1.0f, GREEN),
+        Planet({350, 450}, 10, 1.0f, BLUE),
+        Planet({300, 300}, 20, 1.0f, PURPLE),
+        Planet({400, 590}, 20, 2.0f, DARKBLUE),
+        Planet({500, 480}, 30, 1.0f, RED),
+        Planet({600, 311}, 20, 1.0f, SKYBLUE),
+        Planet({700, 400}, 20, 1.0f, SKYBLUE),
+        Planet({800, 190}, 50, 6.0f, SKYBLUE),
+        Planet({900, 670}, 20, 1.0f, SKYBLUE),
+        Planet({1000, 521}, 20, 1.0f, SKYBLUE),
+        Planet({1200, 300}, 40, 6.0f, SKYBLUE)
+    };
+
+
+
+
+
+
+        //          Create navigation grid
+    bool walkableGrid[GRID_ROWS][GRID_COLS];
+
+    // Build grid using planet positions
+    BuildWalkableGrid(
+        planets,
+        planetCount,
+        walkableGrid
+    );      
+
+
+    // Temporary BFS test
+    Vector2 alienStartPosition = {1350, 700};
+
+    GridCell start = WorldToGrid(alienStartPosition);
+    GridCell goal = WorldToGrid(player.GetPosition());
+
+    // Array to store the calculated path
+    GridCell testPath[MAX_PATH_CELLS];
+
+    int testPathLength = 0;
+
+    // Run BFS and DFS
+
+
+  bool pathFound = FindPathDFS(
+    walkableGrid,
+    start,
+    goal,
+    testPath,
+    testPathLength
+    ); 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+/*
+    bool pathFound = FindPathBFS(
+    walkableGrid,
+    start,
+    goal,
+    testPath,
+    testPathLength
+    );
+*/
+
+
+    /*  bool pathFound = FindPathDFS(
+    walkableGrid,
+    start,
+    goal,
+    testPath,
+    testPathLength
+    ); 
+     */
+
+
+
+
+
+
+
+
+    // Create asteroids
+    const int asteroidCount = 10;
+
+    // Create moving asteroids
+Asteroid asteroids[asteroidCount] = {
+
+    Asteroid({220, 130}, 3, {30, 10}, 1.5f),
+    Asteroid({480, 150}, 4, {-20, 25}, -2.0f),
+    Asteroid({650, 700}, 2, {15, -30}, 1.0f),
+    Asteroid({1100, 180}, 5, {-25, 15}, 2.5f),
+    Asteroid({1200, 650}, 3.5, {20, -20}, -1.5f),
+    Asteroid({230, 140}, 5, {-25, 15}, 2.5f),
+    Asteroid({470, 155}, 5, {-25, 15}, 2.5f),
+    Asteroid({670, 690}, 5, {-25, 15}, 2.5f),
+    Asteroid({1100, 190}, 5, {-25, 15}, 2.5f),
+    Asteroid({1190, 670}, 5, {-25, 15}, 2.5f),
+
+
+};
+
+
+
+
+
+
+    // Create wormhole
+    Wormhole wormhole({1300, 400}, 55);
+
+    bool gameOver = false;
+    bool destinationReached = false;
+    bool outsideMap = false;
+    float damageCooldown = 0.0f;
+
+    while (!WindowShouldClose())
+    {
+        // Toggle fullscreen with F11
+        if (IsKeyPressed(KEY_F11))
+        {
+            ToggleFullscreen();
+        }
+
+        // ---------------------------------
+        // GAMEPLAY UPDATES
+        // ---------------------------------
+
+        if (!gameOver && !destinationReached && !outsideMap)
+        {
+            float dt = GetFrameTime();
+            if (damageCooldown > 0)
+            {
+                damageCooldown -= dt;
+            }
+
+            // Player controls
+            player.HandleInput(dt);
+
+
+
+
+
+             // Asteroid collision detection
+            for (int i = 0; i < asteroidCount; i++)
+            {
+                if (asteroids[i].CheckCollision(
+                    player.GetPosition(),
+                    player.GetRadius()))
+                {
+                    if (damageCooldown <= 0)
+                    {
+                        player.TakeDamage(50);
+
+                        damageCooldown = 1.0f;
+
+                        // Check if health is depleted
+                        if (player.GetHealth() <= 0)
+                        {
+                            gameOver = true;
+                        }
+                    }
+                }
+            }
+
+
+
+
+            // Update asteroids using planetary gravity
+            for (int i = 0; i < asteroidCount; i++)
+            {
+                asteroids[i].Update(planets, planetCount, dt);
+            }
+
+
+
+
+            // Check collision before gravity
+            for (int i = 0; i < planetCount; i++)
+            {
+                if (planets[i].CheckCollision(
+                    player.GetPosition(),
+                    player.GetRadius()))
+                {
+                    gameOver = true;
+                }
+            }
+
+
+
+
+           
+
+
+
+
+
+
+
+            // Check map boundaries
+            Vector2 position = player.GetPosition();
+
+            if (position.x < 0 || position.x > screenWidth ||
+                position.y < 0 || position.y > screenHeight)
+            {
+                outsideMap = true;
+            }
+
+            // Calculate total gravity
+            Vector2 totalGravity = {0, 0};
+
+            for (int i = 0; i < planetCount; i++)
+            {
+                Vector2 gravity = planets[i].CalculateGravity(
+                    player.GetPosition()
+                );
+
+                totalGravity.x += gravity.x;
+                totalGravity.y += gravity.y;
+            }
+
+            // Apply gravity
+            player.ApplyGravity(totalGravity, dt);
+
+            // Update spaceship
+            player.Update(dt);
+
+            // Check collision after movement
+            position = player.GetPosition();
+
+            for (int i = 0; i < planetCount; i++)
+            {
+                if (planets[i].CheckCollision(
+                    position,
+                    player.GetRadius()))
+                {
+                    gameOver = true;
+                }
+            }
+
+
+
+
+
+
+
+            // Check map boundaries again
+            if (position.x < 0 || position.x > screenWidth ||
+                position.y < 0 || position.y > screenHeight)
+            {
+                outsideMap = true;
+            }
+
+            // Check destination
+            destinationReached = wormhole.CheckCollision(
+                player.GetPosition(),
+                player.GetRadius()
+            );
+        }
+
+        // ---------------------------------
+        // RESTART GAME
+        // ---------------------------------
+
+        if ((gameOver || destinationReached || outsideMap)
+            && IsKeyPressed(KEY_R))
+        {
+            player.Reset({200, 400});
+
+            gameOver = false;
+            destinationReached = false;
+            outsideMap = false;
+
+
+
+            // Reset asteroid positions and velocities
+            for (int i = 0; i < asteroidCount; i++)
+            {
+                asteroids[i].Reset();
+            }
+
+            damageCooldown = 0.0f;
+
+
+
+        }
+
+        // ---------------------------------
+        // DRAW GAME ON VIRTUAL SCREEN
+        // ---------------------------------
+
+        BeginTextureMode(gameTarget);
+
+        ClearBackground(BLACK);
+
+        // Draw planets
+        for (int i = 0; i < planetCount; i++)
+        {
+            planets[i].Draw();
+        }
+
+
+        // Draw asteroids
+        for (int i = 0; i < asteroidCount; i++)
+        {
+            asteroids[i].Draw();
+        }
+        
+
+
+
+
+
+        //                Visualize BFS path
+        if (pathFound)
+        {
+            if (pathFound)
+            {
+                DrawText(
+                    TextFormat("Path length: %d cells", testPathLength),
+                    30, 240, 20, ORANGE
+                );
+            }
+        }
+
+
+
+
+
+
+
+
+        // Draw spaceship
+        player.Draw();
+
+        // Game title
+DrawText("GRAVITY BOUND", 30, 25, 28, WHITE);
+
+// BAR DIMENSIONS
+int barWidth = 220;
+int barHeight = 16;
+
+// FUEL BAR
+float fuel = player.GetFuel();
+float maxFuel = 100.0f;
+
+float fuelRatio = fuel / maxFuel;
+
+DrawText("FUEL", 30, 75, 18, SKYBLUE);
+
+DrawRectangle(30, 100, barWidth, barHeight, DARKGRAY);
+
+DrawRectangle(
+    30, 100,
+    (int)(barWidth * fuelRatio),
+    barHeight,
+    SKYBLUE
+);
+
+DrawRectangleLines(30, 100, barWidth, barHeight, WHITE);
+
+DrawText(
+    TextFormat("%.0f / %.0f", fuel, maxFuel),
+    260, 98, 18, WHITE
+);
+
+// HEALTH BAR
+float health = player.GetHealth();
+float maxHealth = 100.0f;
+
+float healthRatio = health / maxHealth;
+
+        DrawText("HEALTH", 30, 140, 18, GREEN);
+
+        DrawRectangle(30, 165, barWidth, barHeight, DARKGRAY);
+
+        DrawRectangle(
+            30, 165,
+            (int)(barWidth * healthRatio), barHeight, GREEN);
+
+        DrawRectangleLines(30, 165, barWidth, barHeight, WHITE);
+
+        DrawText(
+            TextFormat("%.0f / %.0f", health, maxHealth),
+            260, 163, 18, WHITE
+        );
+
+        // Controls
+        DrawText("Use arrow keys to move", 30, 205, 18, LIGHTGRAY);
+
+        // Draw wormhole
+        wormhole.Draw();
+
+        // ---------------------------------
+        // DESTINATION REACHED
+        // ---------------------------------
+
+        if (destinationReached)
+        {
+            float pulse = 1.0f + 0.06f * sinf(GetTime() * 6.0f);
+            float alpha = 0.65f + 0.35f * sinf(GetTime() * 5.0f);
+
+            int centerX = screenWidth / 2;
+            int centerY = screenHeight / 2;
+
+            const char* title = "MISSION COMPLETE!";
+
+            int titleSize = (int)(42 * pulse);
+            int titleWidth = MeasureText(title, titleSize);
+
+            // Green glow
+            DrawText(
+                title,
+                centerX - titleWidth / 2 - 2,
+                centerY - 67,
+                titleSize,
+                Fade(GREEN, 0.25f)
+            );
+
+            DrawText(
+                title,
+                centerX - titleWidth / 2,
+                centerY - 65,
+                titleSize,
+                Fade(GREEN, alpha)
+            );
+
+            const char* subtitle = "DESTINATION REACHED";
+            int subtitleWidth = MeasureText(subtitle, 20);
+
+            DrawText(
+                subtitle,
+                centerX - subtitleWidth / 2,
+                centerY + 5,
+                20,
+                RAYWHITE
+            );
+
+            const char* restart = "[ R ]  RESTART MISSION";
+            int restartWidth = MeasureText(restart, 18);
+
+            DrawText(
+                restart,
+                centerX - restartWidth / 2,
+                centerY + 65,
+                18,
+                Fade(GOLD, alpha)
+            );
+        }
+
+        // ---------------------------------
+        // GAME OVER - COLLISION
+        // ---------------------------------
+
+        if (gameOver)
+        {
+            DrawRectangle(
+                0, 0, screenWidth, screenHeight,
+                Fade(BLACK, 0.7f)
+            );
+
+            float pulse = sinf(GetTime() * 5.0f);
+
+            int fontSize = 45 + (int)(8 * (1.0f + pulse));
+
+            Color alertColor = pulse > 0 ? RED : ORANGE;
+
+            const char* message = "GAME OVER";
+            int textWidth = MeasureText(message, fontSize);
+
+            DrawText(
+                message,
+                (screenWidth - textWidth) / 2,
+                340,
+                fontSize,
+                alertColor
+            );
+
+            const char* subtitle = "Your ship was destroyed!";
+            int subtitleWidth = MeasureText(subtitle, 24);
+
+            DrawText(
+                subtitle,
+                (screenWidth - subtitleWidth) / 2,
+                410,
+                24,
+                WHITE
+            );
+
+            const char* restart = "PRESS R TO RESTART";
+            int restartWidth = MeasureText(restart, 22);
+
+            DrawText(
+                restart,
+                (screenWidth - restartWidth) / 2,
+                480,
+                22,
+                GOLD
+            );
+        }
+
+        // ---------------------------------
+        // GAME OVER - OUTSIDE MAP
+        // ---------------------------------
+
+        if (outsideMap)
+        {
+            DrawRectangle(
+                0, 0, screenWidth, screenHeight,
+                Fade(BLACK, 0.7f)
+            );
+
+            float pulse = sinf(GetTime() * 5.0f);
+
+            int fontSize = 45 + (int)(8 * (1.0f + pulse));
+
+            Color alertColor = pulse > 0 ? RED : ORANGE;
+
+            const char* message = "GAME OVER";
+            int textWidth = MeasureText(message, fontSize);
+
+            DrawText(
+                message,
+                (screenWidth - textWidth) / 2,
+                340,
+                fontSize,
+                alertColor
+            );
+
+            const char* subtitle = "You went outside the map!";
+            int subtitleWidth = MeasureText(subtitle, 24);
+
+            DrawText(
+                subtitle,
+                (screenWidth - subtitleWidth) / 2,
+                410,
+                24,
+                WHITE
+            );
+
+            const char* restart = "PRESS R TO RESTART";
+            int restartWidth = MeasureText(restart, 22);
+
+            DrawText(
+                restart,
+                (screenWidth - restartWidth) / 2,
+                480,
+                22,
+                GOLD
+            );
+        }
+
+        EndTextureMode();
+
+        // ---------------------------------
+        // DISPLAY SCALED GAME ON MONITOR
+        // ---------------------------------
+
+        BeginDrawing();
+
+        ClearBackground(BLACK);
+
+        // Get actual monitor dimensions
+        float displayWidth = (float)GetScreenWidth();
+        float displayHeight = (float)GetScreenHeight();
+
+        // Maintain aspect ratio
+        float scaleX = displayWidth / screenWidth;
+        float scaleY = displayHeight / screenHeight;
+
+        float scale = fminf(scaleX, scaleY);
+
+        float scaledWidth = screenWidth * scale;
+        float scaledHeight = screenHeight * scale;
+
+
+
+        // Center the game on the monitor
+        Rectangle source = {
+            0, 0,
+            (float)gameTarget.texture.width,
+            -(float)gameTarget.texture.height
+        };
+
+        Rectangle destination = {
+            (displayWidth - scaledWidth) / 2,
+            (displayHeight - scaledHeight) / 2,
+            scaledWidth,
+            scaledHeight
+        };
+
+        DrawTexturePro(
+            gameTarget.texture,
+            source,
+            destination,
+            {0, 0},
+            0.0f,
+            WHITE
+        );
+
+        EndDrawing();
+    }
+
+    // Cleanup
+    UnloadRenderTexture(gameTarget);
+
+    CloseWindow();
+
+    return 0;
+}

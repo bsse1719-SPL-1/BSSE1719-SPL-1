@@ -54,6 +54,82 @@ int main()
 
 
 
+        //          Create navigation grid
+    bool walkableGrid[GRID_ROWS][GRID_COLS];
+
+    // Build grid using planet positions
+    BuildWalkableGrid(
+        planets,
+        planetCount,
+        walkableGrid
+    );      
+
+
+    // Temporary BFS test
+    Vector2 alienStartPosition = {1350, 700};
+
+    GridCell start = WorldToGrid(alienStartPosition);
+    GridCell goal = WorldToGrid(player.GetPosition());
+
+    // Array to store the calculated path
+    GridCell testPath[MAX_PATH_CELLS];
+
+    int testPathLength = 0;
+
+    // Run BFS and DFS
+
+
+  bool pathFound = FindPathDFS(
+    walkableGrid,
+    start,
+    goal,
+    testPath,
+    testPathLength
+    ); 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+/*
+    bool pathFound = FindPathBFS(
+    walkableGrid,
+    start,
+    goal,
+    testPath,
+    testPathLength
+    );
+*/
+
+
+    /*  bool pathFound = FindPathDFS(
+    walkableGrid,
+    start,
+    goal,
+    testPath,
+    testPathLength
+    ); 
+     */
+
+
+
+
+
+
+
+
     // Create asteroids
     const int asteroidCount = 10;
 
@@ -278,6 +354,29 @@ Asteroid asteroids[asteroidCount] = {
         {
             asteroids[i].Draw();
         }
+        
+
+
+
+
+
+        //                Visualize BFS path
+        if (pathFound)
+        {
+            if (pathFound)
+            {
+                DrawText(
+                    TextFormat("Path length: %d cells", testPathLength),
+                    30, 240, 20, ORANGE
+                );
+            }
+        }
+
+
+
+
+
+
 
 
         // Draw spaceship
