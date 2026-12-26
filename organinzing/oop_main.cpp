@@ -6,7 +6,7 @@
 #include "asteroid.h"
 #include <math.h>
 #include "Pathfinding.h"
-
+#include "Alien.h"
 
 
 
@@ -19,8 +19,26 @@ int main()
     // Start in fullscreen
     SetConfigFlags(FLAG_FULLSCREEN_MODE);
     InitWindow(0, 0, "Gravity Bound");
-
     SetTargetFPS(60);
+
+
+
+
+
+    // Load alien sprite
+    Texture2D alienTexture = LoadTexture("alien.png");
+
+
+    // Keep pixel art crisp
+    if (alienTexture.id != 0)
+    {
+        SetTextureFilter(alienTexture, TEXTURE_FILTER_POINT);
+    }
+    else
+    {
+        TraceLog(LOG_ERROR, "Could not load alien.jpg!");
+    }
+
 
     // Create virtual screen
     RenderTexture2D gameTarget = LoadRenderTexture(
@@ -102,26 +120,81 @@ int main()
 
 
 
-    
-/*
-    bool pathFound = FindPathBFS(
-    walkableGrid,
-    start,
-    goal,
-    testPath,
-    testPathLength
+// Create aliens
+    const int alienCount = 2;
+
+
+
+    // Starting positions
+    Vector2 alienStartPositions[alienCount] = {
+        {1375, 725},
+        {25, 725}
+    };
+
+
+
+    // Create alien objects
+    Alien aliens[alienCount] = {
+        Alien(alienStartPositions[0], 100.0f, GREEN),
+        Alien(alienStartPositions[1], 100.0f, PURPLE)
+    };
+
+
+
+
+    // Store individual paths for each alien
+    GridCell alienPaths[alienCount][MAX_PATH_CELLS];
+
+    int alienPathLengths[alienCount] = {0, 0};
+
+
+
+    // Spaceship's initial destination
+    GridCell playerGoal = WorldToGrid(player.GetPosition());
+
+
+
+
+    // Alien 1 uses BFS
+    GridCell alien1Start = WorldToGrid(alienStartPositions[0]);
+
+    bool bfsFound = FindPathBFS(
+        walkableGrid,
+        alien1Start,
+        playerGoal,
+        alienPaths[0],
+        alienPathLengths[0]
     );
-*/
+
+    if (bfsFound)
+    {
+        aliens[0].SetPath(
+            alienPaths[0],
+            alienPathLengths[0]
+        );
+    }
 
 
-    /*  bool pathFound = FindPathDFS(
-    walkableGrid,
-    start,
-    goal,
-    testPath,
-    testPathLength
-    ); 
-     */
+
+
+    // Alien 2 uses DFS
+    GridCell alien2Start = WorldToGrid(alienStartPositions[1]);
+
+    bool dfsFound = FindPathDFS(
+        walkableGrid,
+        alien2Start,
+        playerGoal,
+        alienPaths[1],
+        alienPathLengths[1]
+    );
+
+    if (dfsFound)
+    {
+        aliens[1].SetPath(
+            alienPaths[1],
+            alienPathLengths[1]
+        );
+    }
 
 
 
@@ -274,6 +347,14 @@ Asteroid asteroids[asteroidCount] = {
             // Update spaceship
             player.Update(dt);
 
+
+
+            // Update all aliens
+            for (int i = 0; i < alienCount; i++)
+            {
+                aliens[i].Update(dt);
+            }
+
             // Check collision after movement
             position = player.GetPosition();
 
@@ -349,7 +430,7 @@ Asteroid asteroids[asteroidCount] = {
         }
 
 
-        // Draw asteroids
+        //                                      Draw asteroids
         for (int i = 0; i < asteroidCount; i++)
         {
             asteroids[i].Draw();
@@ -357,21 +438,14 @@ Asteroid asteroids[asteroidCount] = {
         
 
 
-
-
-
-        //                Visualize BFS path
-        if (pathFound)
+        //                                      Draw all aliens
+        for (int i = 0; i < alienCount; i++)
         {
-            if (pathFound)
-            {
-                DrawText(
-                    TextFormat("Path length: %d cells", testPathLength),
-                    30, 240, 20, ORANGE
-                );
-            }
+            aliens[i].Draw(alienTexture);
         }
 
+
+       
 
 
 
@@ -651,6 +725,9 @@ float healthRatio = health / maxHealth;
     }
 
     // Cleanup
+
+    UnloadTexture(alienTexture);
+
     UnloadRenderTexture(gameTarget);
 
     CloseWindow();

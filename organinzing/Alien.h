@@ -29,4 +29,23 @@ public:
     // Constructor
     Alien(Vector2 startPosition, float movementSpeed, Color alienColor);
 
+
+
+
+    // Receive a path from BFS or DFS
+    void SetPath(const GridCell newPath[], int newPathLength);
+
+
+
+
+    // Draw alien using PNG texture
+    void Draw(Texture2D alienTexture);
+
+
+
+    // Update alien movement
+    void Update(float dt);
+
 };
+
+
