@@ -46,6 +46,9 @@ void Alien::SetPath(const GridCell newPath[], int newPathLength)
     }
 
     pathLength = newPathLength;
+
+    // Skip the starting cell and move toward the next cell
+    currentPathIndex = (pathLength > 1) ? 1 : pathLength;
 }
 
 
@@ -95,7 +98,10 @@ void Alien::Draw(Texture2D alienTexture)
 }
 
 
-
+Vector2 Alien::GetPosition()
+{
+    return position;
+}
 
 
 void Alien::Update(float dt)
@@ -139,4 +145,19 @@ void Alien::Update(float dt)
         position.x += (dx / distance) * moveDistance;
         position.y += (dy / distance) * moveDistance;
     }
+}
+
+
+
+
+void Alien::Reset()
+{
+    // Restore original position
+    position = initialPosition;
+
+    // Clear previous path
+    pathLength = 0;
+
+    // Reset path index
+    currentPathIndex = 0;
 }

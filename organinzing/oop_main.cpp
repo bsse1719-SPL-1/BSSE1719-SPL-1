@@ -51,8 +51,8 @@ int main()
     Spaceship player({200, 400});
 
     // Create planets
-    const int planetCount = 11;
-
+    const int planetCount = 1;
+/*
     Planet planets[planetCount] = {
         Planet({100, 230}, 20, 1.0f, GREEN),
         Planet({350, 450}, 10, 1.0f, BLUE),
@@ -67,9 +67,10 @@ int main()
         Planet({1200, 300}, 40, 6.0f, SKYBLUE)
     };
 
-
-
-
+*/
+Planet planets[planetCount] = {
+        Planet({100, 230}, 20, 1.0f, GREEN)
+};
 
 
         //          Create navigation grid
@@ -139,15 +140,24 @@ int main()
         Alien(alienStartPositions[1], 100.0f, PURPLE)
     };
 
-
+    
 
 
     // Store individual paths for each alien
     GridCell alienPaths[alienCount][MAX_PATH_CELLS];
 
     int alienPathLengths[alienCount] = {0, 0};
+  
+  
+    // Individual path recalculation timers
+   
+    float pathRecalcTimers[alienCount] = {0.0f, 0.0f};
 
+    // Remember the last player grid cell
+    GridCell lastPlayerGoal[alienCount];
 
+    // Track whether each alien has received its first path
+    bool hasPreviousGoal[alienCount] = {false, false};
 
     // Spaceship's initial destination
     GridCell playerGoal = WorldToGrid(player.GetPosition());
@@ -344,17 +354,84 @@ Asteroid asteroids[asteroidCount] = {
             // Apply gravity
             player.ApplyGravity(totalGravity, dt);
 
+
+
+
             // Update spaceship
             player.Update(dt);
 
 
 
-            // Update all aliens
+
+            // Dynamically update all aliens
             for (int i = 0; i < alienCount; i++)
             {
+                pathRecalcTimers[i] -= dt;
+
+                // Get player's current grid position
+                GridCell playerGoal = WorldToGrid(player.GetPosition());
+
+                // Check whether player entered a different grid cell
+                bool goalChanged =
+                    !hasPreviousGoal[i] ||
+                    playerGoal.row != lastPlayerGoal[i].row ||
+                    playerGoal.col != lastPlayerGoal[i].col;
+
+                // Recalculate only when necessary
+                if (goalChanged && pathRecalcTimers[i] <= 0.0f)
+                {
+                    // Get alien's current position
+                    GridCell alienStart = WorldToGrid(
+                        aliens[i].GetPosition()
+                    );
+
+                    alienPathLengths[i] = 0;
+
+                    bool pathFound = false;
+
+                    if (i == 0)
+                    {
+                        pathFound = FindPathBFS(
+                            walkableGrid,
+                            alienStart,
+                            playerGoal,
+                            alienPaths[i],
+                            alienPathLengths[i]
+                        );
+                    }
+                    else
+                    {
+                        pathFound = FindPathDFS(
+                            walkableGrid,
+                            alienStart,
+                            playerGoal,
+                            alienPaths[i],
+                            alienPathLengths[i]
+                        );
+                    }
+
+                    if (pathFound)
+                    {
+                        aliens[i].SetPath(
+                            alienPaths[i],
+                            alienPathLengths[i]
+                        );
+                    }
+                    else
+                    {
+                        aliens[i].SetPath(alienPaths[i], 0);
+                    }
+
+                    // Remember the new destination
+                    lastPlayerGoal[i] = playerGoal;
+                    hasPreviousGoal[i] = true;
+
+                    pathRecalcTimers[i] = 0.4f;
+                }
+
+                // Continue following the current path
                 aliens[i].Update(dt);
             }
-
             // Check collision after movement
             position = player.GetPosition();
 
@@ -395,7 +472,20 @@ Asteroid asteroids[asteroidCount] = {
         if ((gameOver || destinationReached || outsideMap)
             && IsKeyPressed(KEY_R))
         {
+            // Reset player
             player.Reset({200, 400});
+
+
+            // Reset all aliens
+            for (int i = 0; i < alienCount; i++)
+            {
+                aliens[i].Reset();
+
+                pathRecalcTimers[i] = 0.0f;
+                hasPreviousGoal[i] = false;
+            }
+
+
 
             gameOver = false;
             destinationReached = false;

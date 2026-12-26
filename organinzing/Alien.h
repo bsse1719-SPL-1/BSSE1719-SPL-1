@@ -41,10 +41,14 @@ public:
     // Draw alien using PNG texture
     void Draw(Texture2D alienTexture);
 
-
+    // Get alien's current position
+    Vector2 GetPosition();
 
     // Update alien movement
     void Update(float dt);
+
+    // Reset alien to original position
+    void Reset();
 
 };
 
