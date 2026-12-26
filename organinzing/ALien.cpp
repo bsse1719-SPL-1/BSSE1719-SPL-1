@@ -17,6 +17,8 @@ Alien::Alien(Vector2 startPosition, float movementSpeed, Color alienColor)
 
     pathLength = 0;
     currentPathIndex = 0;
+
+    alive = true;
 }
 
 
@@ -62,6 +64,16 @@ void Alien::SetPath(const GridCell newPath[], int newPathLength)
 
 void Alien::Draw(Texture2D alienTexture)
 {
+
+
+    // Don't draw destroyed aliens
+    if (!alive)
+    {
+        return;
+    }
+
+
+
     // Desired sprite size
     float spriteWidth = 130.0f;
     float spriteHeight = 100.0f;
@@ -104,8 +116,61 @@ Vector2 Alien::GetPosition()
 }
 
 
+bool Alien::CheckCollision(Vector2 shipPosition, float shipRadius)
+{
+    // Ignore destroyed aliens
+    if (!alive)
+    {
+        return false;
+    }
+
+    // Alien's collision hitbox
+    float alienRadius = 24.0f;
+
+    return CheckCollisionCircles(
+        position,
+        alienRadius,
+        shipPosition,
+        shipRadius
+    );
+}
+
+
+void Alien::Destroy()
+{
+    alive = false;
+}
+
+
+
+
+void Alien::Reset()
+{
+    // Restore original position
+    position = initialPosition;
+
+    // Restore alien's alive state
+    alive = true;
+
+    // Clear previous path
+    pathLength = 0;
+    currentPathIndex = 0;
+}
+
+
+
+
+
 void Alien::Update(float dt)
 {
+
+    // Don't update destroyed aliens
+    if (!alive)
+    {
+        return;
+    }
+
+
     // No path available
     if (pathLength <= 0)
     {
@@ -150,14 +215,3 @@ void Alien::Update(float dt)
 
 
 
-void Alien::Reset()
-{
-    // Restore original position
-    position = initialPosition;
-
-    // Clear previous path
-    pathLength = 0;
-
-    // Reset path index
-    currentPathIndex = 0;
-}

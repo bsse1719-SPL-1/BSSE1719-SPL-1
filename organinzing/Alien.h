@@ -14,15 +14,17 @@ private:
     // Movement
     float speed;
 
-    // Appearance
+    // Appearance and state
     Color color;
+    bool alive;
+
 
     // Pathfinding
     GridCell path[MAX_PATH_CELLS];
 
     int pathLength;
     int currentPathIndex;
-
+   
 
 public:
 
@@ -35,6 +37,15 @@ public:
     // Receive a path from BFS or DFS
     void SetPath(const GridCell newPath[], int newPathLength);
 
+
+
+    // Check collision with spaceship
+    bool CheckCollision(Vector2 shipPosition, float shipRadius);
+
+    
+
+    // Destroy alien
+    void Destroy();
 
 
 

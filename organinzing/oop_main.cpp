@@ -51,8 +51,8 @@ int main()
     Spaceship player({200, 400});
 
     // Create planets
-    const int planetCount = 1;
-/*
+    const int planetCount = 11;
+
     Planet planets[planetCount] = {
         Planet({100, 230}, 20, 1.0f, GREEN),
         Planet({350, 450}, 10, 1.0f, BLUE),
@@ -67,10 +67,7 @@ int main()
         Planet({1200, 300}, 40, 6.0f, SKYBLUE)
     };
 
-*/
-Planet planets[planetCount] = {
-        Planet({100, 230}, 20, 1.0f, GREEN)
-};
+
 
 
         //          Create navigation grid
@@ -431,7 +428,34 @@ Asteroid asteroids[asteroidCount] = {
 
                 // Continue following the current path
                 aliens[i].Update(dt);
+
+
+                // Check collision with spaceship
+                if (!gameOver && aliens[i].CheckCollision(
+                player.GetPosition(),
+                player.GetRadius()))
+                {
+                // Damage spaceship
+                player.TakeDamage(33.0f);
+
+                // Destroy the alien after collision
+                aliens[i].Destroy();
+
+                // Check if spaceship health is depleted
+                if (player.GetHealth() <= 0)
+                {
+                    gameOver = true;
+                }
             }
+
+            }
+
+
+            
+
+
+
+
             // Check collision after movement
             position = player.GetPosition();
 
