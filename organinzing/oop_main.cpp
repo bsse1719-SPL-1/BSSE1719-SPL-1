@@ -7,7 +7,7 @@
 #include <math.h>
 #include "Pathfinding.h"
 #include "Alien.h"
-
+#include "Menu.h"
 
 
 // Virtual game resolution
@@ -19,10 +19,13 @@ int main()
     // Start in fullscreen
     SetConfigFlags(FLAG_FULLSCREEN_MODE);
     InitWindow(0, 0, "Gravity Bound");
+    // Disable Raylib's default ESC-to-exit behaviour
+    SetExitKey(KEY_NULL);
     SetTargetFPS(60);
 
 
-
+    // Create menu system
+    Menu menu;
 
 
     // Load alien sprite
@@ -36,7 +39,7 @@ int main()
     }
     else
     {
-        TraceLog(LOG_ERROR, "Could not load alien.jpg!");
+        TraceLog(LOG_ERROR, "Could not load alien.png!");
     }
 
 
@@ -242,8 +245,27 @@ Asteroid asteroids[asteroidCount] = {
     bool destinationReached = false;
     bool outsideMap = false;
     float damageCooldown = 0.0f;
+        
+    
+    
+    // Current game screen
+    GameState currentState = MAIN_MENU;
 
-    while (!WindowShouldClose())
+    // Has the player started a game before?
+    bool hasStarted = false;
+
+    // Currently selected level
+    int selectedLevel = 1;
+
+    // Remember where the level selection screen was opened from
+    GameState levelSelectReturnState = MAIN_MENU;
+
+    // Controls application exit
+    bool quitRequested = false;
+
+
+    
+    while (!WindowShouldClose() && !quitRequested)
     {
         // Toggle fullscreen with F11
         if (IsKeyPressed(KEY_F11))
@@ -251,11 +273,60 @@ Asteroid asteroids[asteroidCount] = {
             ToggleFullscreen();
         }
 
+       
+        // ---------------------------------
+        // MOUSE COORDINATE CONVERSION
+        // ---------------------------------
+
+        float displayWidth = (float)GetScreenWidth();
+        float displayHeight = (float)GetScreenHeight();
+
+        float scaleX = displayWidth / screenWidth;
+        float scaleY = displayHeight / screenHeight;
+
+        float scale = fminf(scaleX, scaleY);
+
+        float scaledWidth = screenWidth * scale;
+        float scaledHeight = screenHeight * scale;
+
+        // Calculate black-bar offsets
+        float offsetX = (displayWidth - scaledWidth) / 2.0f;
+        float offsetY = (displayHeight - scaledHeight) / 2.0f;
+
+        // Actual mouse position
+        Vector2 actualMouse = GetMousePosition();
+
+        // Convert into virtual game coordinates
+        Vector2 virtualMouse = {
+            (actualMouse.x - offsetX) / scale,
+            (actualMouse.y - offsetY) / scale
+        };
+
+        // Mouse click detection
+        bool mouseClicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+
+        // Menu action for this frame
+        MenuAction menuAction = MENU_NONE;
+
+
+
+        // Pause game using ESC
+        if (currentState == PLAYING &&
+            !gameOver &&
+            !destinationReached &&
+            !outsideMap &&
+            IsKeyPressed(KEY_ESCAPE))
+        {
+            currentState = PAUSED;
+        }
+
         // ---------------------------------
         // GAMEPLAY UPDATES
         // ---------------------------------
 
-        if (!gameOver && !destinationReached && !outsideMap)
+
+        if (currentState == PLAYING &&
+            !gameOver && !destinationReached && !outsideMap)
         {
             float dt = GetFrameTime();
             if (damageCooldown > 0)
@@ -537,6 +608,40 @@ Asteroid asteroids[asteroidCount] = {
 
         ClearBackground(BLACK);
 
+
+        // ---------------------------------
+// MAIN MENU
+// ---------------------------------
+
+if (currentState == MAIN_MENU)
+{
+    menuAction = menu.DrawMainMenu(
+        hasStarted,
+        virtualMouse,
+        mouseClicked
+    );
+}
+
+// ---------------------------------
+// LEVEL SELECTION
+// ---------------------------------
+
+else if (currentState == LEVEL_SELECT)
+{
+    menuAction = menu.DrawLevelSelect(
+        virtualMouse,
+        mouseClicked,
+        selectedLevel
+    );
+}
+
+// ---------------------------------
+// GAMEPLAY AND PAUSE SCREEN
+// ---------------------------------
+
+else
+{
+    
         // Draw planets
         for (int i = 0; i < planetCount; i++)
         {
@@ -786,8 +891,97 @@ float healthRatio = health / maxHealth;
                 GOLD
             );
         }
-
+        // Draw pause menu over the frozen game
+        if (currentState == PAUSED)
+        {
+            menuAction = menu.DrawPauseMenu(
+                virtualMouse,
+                mouseClicked
+            );
+        }
+    }
         EndTextureMode();
+
+
+
+
+
+
+
+
+
+// ---------------------------------
+// HANDLE MENU ACTIONS
+// ---------------------------------
+
+switch (menuAction)
+{
+    case MENU_START:
+    {
+        hasStarted = true;
+        currentState = PLAYING;
+        break;
+    }
+
+    case MENU_RESUME:
+    {
+        hasStarted = true;
+        currentState = PLAYING;
+        break;
+    }
+
+    case MENU_OPEN_LEVELS:
+    {
+        levelSelectReturnState = currentState;
+        currentState = LEVEL_SELECT;
+        break;
+    }
+
+    case MENU_SELECT_LEVEL:
+    {
+        hasStarted = true;
+
+        // Temporary: actual level loading comes later
+        currentState = PLAYING;
+        break;
+    }
+
+    case MENU_BACK:
+    {
+        currentState = levelSelectReturnState;
+        break;
+    }
+
+    case MENU_MAIN_MENU:
+    {
+        hasStarted = true;
+        currentState = MAIN_MENU;
+        break;
+    }
+
+    case MENU_QUIT:
+    {
+        quitRequested = true;
+        break;
+    }
+
+    default:
+        break;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         // ---------------------------------
         // DISPLAY SCALED GAME ON MONITOR
@@ -797,18 +991,7 @@ float healthRatio = health / maxHealth;
 
         ClearBackground(BLACK);
 
-        // Get actual monitor dimensions
-        float displayWidth = (float)GetScreenWidth();
-        float displayHeight = (float)GetScreenHeight();
 
-        // Maintain aspect ratio
-        float scaleX = displayWidth / screenWidth;
-        float scaleY = displayHeight / screenHeight;
-
-        float scale = fminf(scaleX, scaleY);
-
-        float scaledWidth = screenWidth * scale;
-        float scaledHeight = screenHeight * scale;
 
 
 
@@ -819,9 +1002,10 @@ float healthRatio = health / maxHealth;
             -(float)gameTarget.texture.height
         };
 
+        // Center the game on the monitor
         Rectangle destination = {
-            (displayWidth - scaledWidth) / 2,
-            (displayHeight - scaledHeight) / 2,
+            offsetX,
+            offsetY,
             scaledWidth,
             scaledHeight
         };
