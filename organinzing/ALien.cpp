@@ -213,5 +213,19 @@ void Alien::Update(float dt)
 }
 
 
+Alien::Alien()
+    : Alien({0, 0}, 100.0f, WHITE)
+{
+}
+
+void Alien::Configure(
+    Vector2 position,
+    float speed,
+    Color color
+)
+{
+    *this = Alien(position, speed, color);
+}
+
 
 

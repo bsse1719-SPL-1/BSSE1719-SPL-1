@@ -32,4 +32,13 @@ public:
     Vector2 GetPosition();
 
     void Reset();
+
+    Asteroid();
+
+    void Configure(
+        Vector2 position,
+        float radius,
+        Vector2 velocity,
+        float rotationSpeed
+    );  
 };

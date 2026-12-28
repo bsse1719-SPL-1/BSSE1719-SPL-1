@@ -91,3 +91,20 @@ float Planet::GetMass()
 {
     return mass;
 }
+
+
+
+Planet::Planet()
+    : Planet({0, 0}, 1.0f, 1.0f, WHITE)
+{
+}
+
+void Planet::Configure(
+    Vector2 position,
+    float radius,
+    float mass,
+    Color color
+)
+{
+    *this = Planet(position, radius, mass, color);
+}

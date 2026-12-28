@@ -169,3 +169,32 @@ void Asteroid::Reset()
     rotation = 0;
     glowPhase = 0;
 }
+
+
+
+
+
+
+
+
+
+
+Asteroid::Asteroid()
+    : Asteroid({0, 0}, 1.0f, {0, 0}, 0.0f)
+{
+}
+
+void Asteroid::Configure(
+    Vector2 position,
+    float radius,
+    Vector2 velocity,
+    float rotationSpeed
+)
+{
+    *this = Asteroid(
+        position,
+        radius,
+        velocity,
+        rotationSpeed
+    );
+}

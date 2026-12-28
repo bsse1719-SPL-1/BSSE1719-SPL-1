@@ -61,6 +61,15 @@ public:
     // Reset alien to original position
     void Reset();
 
+
+    Alien();
+
+    void Configure(
+        Vector2 position,
+        float speed,
+        Color color
+    );
+
 };
 
 
