@@ -94,11 +94,17 @@ float Planet::GetMass()
 
 
 
+// Default constructor
 Planet::Planet()
-    : Planet({0, 0}, 1.0f, 1.0f, WHITE)
 {
+    position = {0, 0};
+    radius = 1.0f;
+    mass = 1.0f;
+    color = WHITE;
 }
 
+
+// Configure an existing planet
 void Planet::Configure(
     Vector2 position,
     float radius,
@@ -106,5 +112,8 @@ void Planet::Configure(
     Color color
 )
 {
-    *this = Planet(position, radius, mass, color);
+    this->position = position;
+    this->radius = radius;
+    this->mass = mass;
+    this->color = color;
 }

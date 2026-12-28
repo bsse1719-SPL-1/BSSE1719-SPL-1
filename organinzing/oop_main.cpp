@@ -8,11 +8,167 @@
 #include "Pathfinding.h"
 #include "Alien.h"
 #include "Menu.h"
-
+#include "Level.h"
 
 // Virtual game resolution
 const int screenWidth = 1400;
 const int screenHeight = 800;
+
+
+
+
+
+void LoadLevel(
+    int levelNumber,
+
+    Spaceship &player,
+
+    Planet planets[],
+    int &planetCount,
+
+    Asteroid asteroids[],
+    int &asteroidCount,
+
+    Alien aliens[],
+    int &alienCount,
+
+    Wormhole &wormhole,
+
+    bool walkableGrid[GRID_ROWS][GRID_COLS],
+
+    GridCell alienPaths[MAX_ALIENS][MAX_PATH_CELLS],
+    int alienPathLengths[MAX_ALIENS],
+
+    float pathRecalcTimers[MAX_ALIENS],
+    GridCell lastPlayerGoal[MAX_ALIENS],
+    bool hasPreviousGoal[MAX_ALIENS],
+
+    bool &gameOver,
+    bool &destinationReached,
+    bool &outsideMap,
+    float &damageCooldown
+)
+
+
+
+{
+    // Validate level number
+    if (levelNumber < 1 || levelNumber > LEVEL_COUNT)
+        return;
+
+    // Get selected level configuration
+    const LevelConfig &config = levels[levelNumber - 1];
+
+
+    // --------------------------------
+    // RESET PLAYER
+    // --------------------------------
+
+    player.Reset(config.playerStart);
+
+
+    // --------------------------------
+    // LOAD PLANETS
+    // --------------------------------
+
+    planetCount = config.planetCount;
+
+    for (int i = 0; i < planetCount; i++)
+    {
+        planets[i].Configure(
+            config.planets[i].position,
+            config.planets[i].radius,
+            config.planets[i].mass,
+            config.planets[i].color
+        );
+    }
+
+
+    // --------------------------------
+    // LOAD ASTEROIDS
+    // --------------------------------
+
+    asteroidCount = config.asteroidCount;
+
+    for (int i = 0; i < asteroidCount; i++)
+    {
+        asteroids[i].Configure(
+            config.asteroids[i].position,
+            config.asteroids[i].radius,
+            config.asteroids[i].velocity,
+            config.asteroids[i].rotationSpeed
+        );
+    }
+
+
+    // --------------------------------
+    // LOAD ALIENS
+    // --------------------------------
+
+    alienCount = config.alienCount;
+
+    for (int i = 0; i < alienCount; i++)
+    {
+        aliens[i].Configure(
+            config.aliens[i].position,
+            config.aliens[i].speed,
+            config.aliens[i].color
+        );
+    }
+
+
+    // --------------------------------
+    // LOAD WORMHOLE
+    // --------------------------------
+
+    wormhole.Configure(
+        config.wormholePosition,
+        config.wormholeRadius
+    );
+
+
+    // --------------------------------
+    // REBUILD PATHFINDING GRID
+    // --------------------------------
+
+    BuildWalkableGrid(
+        planets,
+        planetCount,
+        walkableGrid
+    );
+
+
+    // --------------------------------
+    // RESET ALIEN PATHFINDING
+    // --------------------------------
+
+    for (int i = 0; i < MAX_ALIENS; i++)
+    {
+        alienPathLengths[i] = 0;
+        pathRecalcTimers[i] = 0.0f;
+        hasPreviousGoal[i] = false;
+    }
+
+
+    // --------------------------------
+    // RESET MISSION STATUS
+    // --------------------------------
+
+    gameOver = false;
+    destinationReached = false;
+    outsideMap = false;
+
+    damageCooldown = 0.0f;
+}
+
+
+
+
+
+
+
+
+
 
 int main()
 {
@@ -54,157 +210,35 @@ int main()
     Spaceship player({200, 400});
 
     // Create planets
-    const int planetCount = 11;
-
-    Planet planets[planetCount] = {
-        Planet({100, 230}, 20, 1.0f, GREEN),
-        Planet({350, 450}, 10, 1.0f, BLUE),
-        Planet({300, 300}, 20, 1.0f, PURPLE),
-        Planet({400, 590}, 20, 2.0f, DARKBLUE),
-        Planet({500, 480}, 30, 1.0f, RED),
-        Planet({600, 311}, 20, 1.0f, SKYBLUE),
-        Planet({700, 400}, 20, 1.0f, SKYBLUE),
-        Planet({800, 190}, 50, 6.0f, SKYBLUE),
-        Planet({900, 670}, 20, 1.0f, SKYBLUE),
-        Planet({1000, 521}, 20, 1.0f, SKYBLUE),
-        Planet({1200, 300}, 40, 6.0f, SKYBLUE)
-    };
-
+    int planetCount = 0;
+    Planet planets[MAX_PLANETS];
 
 
 
         //          Create navigation grid
-    bool walkableGrid[GRID_ROWS][GRID_COLS];
+
+
+          bool walkableGrid[GRID_ROWS][GRID_COLS];
 
     // Build grid using planet positions
-    BuildWalkableGrid(
-        planets,
-        planetCount,
-        walkableGrid
-    );      
-
-
-    // Temporary BFS test
-    Vector2 alienStartPosition = {1350, 700};
-
-    GridCell start = WorldToGrid(alienStartPosition);
-    GridCell goal = WorldToGrid(player.GetPosition());
-
-    // Array to store the calculated path
-    GridCell testPath[MAX_PATH_CELLS];
-
-    int testPathLength = 0;
-
-    // Run BFS and DFS
-
-
-  bool pathFound = FindPathDFS(
-    walkableGrid,
-    start,
-    goal,
-    testPath,
-    testPathLength
-    ); 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// Create aliens
-    const int alienCount = 2;
-
-
-
-    // Starting positions
-    Vector2 alienStartPositions[alienCount] = {
-        {1375, 725},
-        {25, 725}
-    };
-
-
-
-    // Create alien objects
-    Alien aliens[alienCount] = {
-        Alien(alienStartPositions[0], 100.0f, GREEN),
-        Alien(alienStartPositions[1], 100.0f, PURPLE)
-    };
-
+   
     
 
+// Creating Aliens
 
-    // Store individual paths for each alien
-    GridCell alienPaths[alienCount][MAX_PATH_CELLS];
+    int alienCount = 0;
 
-    int alienPathLengths[alienCount] = {0, 0};
-  
-  
-    // Individual path recalculation timers
-   
-    float pathRecalcTimers[alienCount] = {0.0f, 0.0f};
+Alien aliens[MAX_ALIENS];
 
-    // Remember the last player grid cell
-    GridCell lastPlayerGoal[alienCount];
+GridCell alienPaths[MAX_ALIENS][MAX_PATH_CELLS];
 
-    // Track whether each alien has received its first path
-    bool hasPreviousGoal[alienCount] = {false, false};
+int alienPathLengths[MAX_ALIENS] = {0};
 
-    // Spaceship's initial destination
-    GridCell playerGoal = WorldToGrid(player.GetPosition());
+float pathRecalcTimers[MAX_ALIENS] = {0};
 
+GridCell lastPlayerGoal[MAX_ALIENS];
 
-
-
-    // Alien 1 uses BFS
-    GridCell alien1Start = WorldToGrid(alienStartPositions[0]);
-
-    bool bfsFound = FindPathBFS(
-        walkableGrid,
-        alien1Start,
-        playerGoal,
-        alienPaths[0],
-        alienPathLengths[0]
-    );
-
-    if (bfsFound)
-    {
-        aliens[0].SetPath(
-            alienPaths[0],
-            alienPathLengths[0]
-        );
-    }
-
-
-
-
-    // Alien 2 uses DFS
-    GridCell alien2Start = WorldToGrid(alienStartPositions[1]);
-
-    bool dfsFound = FindPathDFS(
-        walkableGrid,
-        alien2Start,
-        playerGoal,
-        alienPaths[1],
-        alienPathLengths[1]
-    );
-
-    if (dfsFound)
-    {
-        aliens[1].SetPath(
-            alienPaths[1],
-            alienPathLengths[1]
-        );
-    }
+bool hasPreviousGoal[MAX_ALIENS] = {false};
 
 
 
@@ -213,25 +247,15 @@ int main()
 
 
 
-    // Create asteroids
-    const int asteroidCount = 10;
-
-    // Create moving asteroids
-Asteroid asteroids[asteroidCount] = {
-
-    Asteroid({220, 130}, 3, {30, 10}, 1.5f),
-    Asteroid({480, 150}, 4, {-20, 25}, -2.0f),
-    Asteroid({650, 700}, 2, {15, -30}, 1.0f),
-    Asteroid({1100, 180}, 5, {-25, 15}, 2.5f),
-    Asteroid({1200, 650}, 3.5, {20, -20}, -1.5f),
-    Asteroid({230, 140}, 5, {-25, 15}, 2.5f),
-    Asteroid({470, 155}, 5, {-25, 15}, 2.5f),
-    Asteroid({670, 690}, 5, {-25, 15}, 2.5f),
-    Asteroid({1100, 190}, 5, {-25, 15}, 2.5f),
-    Asteroid({1190, 670}, 5, {-25, 15}, 2.5f),
 
 
-};
+
+
+// Create asteroids
+int asteroidCount = 0;
+
+// Create moving asteroids
+Asteroid asteroids[MAX_ASTEROIDS];      
 
 
 
@@ -239,7 +263,7 @@ Asteroid asteroids[asteroidCount] = {
 
 
     // Create wormhole
-    Wormhole wormhole({1300, 400}, 55);
+    Wormhole wormhole;
 
     bool gameOver = false;
     bool destinationReached = false;
@@ -263,7 +287,25 @@ Asteroid asteroids[asteroidCount] = {
     // Controls application exit
     bool quitRequested = false;
 
-
+    // Load the first level when the application starts
+    LoadLevel(
+        1,
+        player,
+        planets, planetCount,
+        asteroids, asteroidCount,
+        aliens, alienCount,
+        wormhole,
+        walkableGrid,
+        alienPaths,
+        alienPathLengths,
+        pathRecalcTimers,
+        lastPlayerGoal,
+        hasPreviousGoal,
+        gameOver,
+        destinationReached,
+        outsideMap,
+        damageCooldown
+    );
     
     while (!WindowShouldClose() && !quitRequested)
     {
@@ -564,40 +606,29 @@ Asteroid asteroids[asteroidCount] = {
         // RESTART GAME
         // ---------------------------------
 
+
+
         if ((gameOver || destinationReached || outsideMap)
             && IsKeyPressed(KEY_R))
         {
-            // Reset player
-            player.Reset({200, 400});
-
-
-            // Reset all aliens
-            for (int i = 0; i < alienCount; i++)
-            {
-                aliens[i].Reset();
-
-                pathRecalcTimers[i] = 0.0f;
-                hasPreviousGoal[i] = false;
-            }
-
-
-
-            gameOver = false;
-            destinationReached = false;
-            outsideMap = false;
-
-
-
-            // Reset asteroid positions and velocities
-            for (int i = 0; i < asteroidCount; i++)
-            {
-                asteroids[i].Reset();
-            }
-
-            damageCooldown = 0.0f;
-
-
-
+            LoadLevel(
+                selectedLevel,
+                player,
+                planets, planetCount,
+                asteroids, asteroidCount,
+                aliens, alienCount,
+                wormhole,
+                walkableGrid,
+                alienPaths,
+                alienPathLengths,
+                pathRecalcTimers,
+                lastPlayerGoal,
+                hasPreviousGoal,
+                gameOver,
+                destinationReached,
+                outsideMap,
+                damageCooldown
+            );
         }
 
         // ---------------------------------
@@ -938,13 +969,41 @@ switch (menuAction)
     }
 
     case MENU_SELECT_LEVEL:
+{
+    // Check whether the selected level exists
+    if (selectedLevel >= 1 &&
+        selectedLevel <= LEVEL_COUNT &&
+        levels[selectedLevel - 1].name != nullptr)
     {
-        hasStarted = true;
+        LoadLevel(
+            selectedLevel,
+            player,
+            planets, planetCount,
+            asteroids, asteroidCount,
+            aliens, alienCount,
+            wormhole,
+            walkableGrid,
+            alienPaths,
+            alienPathLengths,
+            pathRecalcTimers,
+            lastPlayerGoal,
+            hasPreviousGoal,
+            gameOver,
+            destinationReached,
+            outsideMap,
+            damageCooldown
+        );
 
-        // Temporary: actual level loading comes later
+        hasStarted = true;
         currentState = PLAYING;
-        break;
     }
+    else
+    {
+        TraceLog(LOG_WARNING, "Selected level is not configured yet.");
+    }
+
+    break;
+}
 
     case MENU_BACK:
     {

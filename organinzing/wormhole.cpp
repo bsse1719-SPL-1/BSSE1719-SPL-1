@@ -95,3 +95,14 @@ float Wormhole::GetRadius()
 {
     return radius;
 }
+
+
+Wormhole::Wormhole()
+    : Wormhole({0, 0}, 1.0f)
+{
+}
+
+void Wormhole::Configure(Vector2 position, float radius)
+{
+    *this = Wormhole(position, radius);
+}

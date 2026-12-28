@@ -22,4 +22,9 @@ public:
     // Getter
     Vector2 GetPosition();
     float GetRadius();
+
+
+    Wormhole();
+
+    void Configure(Vector2 position, float radius);
 };
